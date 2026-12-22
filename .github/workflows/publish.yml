@@ -1,0 +1,25 @@
+name: publish
+# Publishes the signed files committed to main as the latest release, which Switcher downloads (U-20).
+# The files are signed by the lead outside GitHub; Switcher checks the signature, not this workflow.
+on:
+  push:
+    branches: [main]
+    paths: [latest.txt]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          v=$(cut -d' ' -f1 latest.txt)
+          echo "$(cut -d' ' -f2 latest.txt)  switcher.exe" | sha256sum -c
+          gh release create "v$v" switcher.exe latest.txt latest.sig --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "v$v" --latest --notes "Switcher $v. SHA-256 of switcher.exe: $(cut -d' ' -f2 latest.txt)"
